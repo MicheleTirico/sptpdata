@@ -13,10 +13,10 @@ git clone https://github.com/MicheleTirico/sptpdata.git
 cd sptpdata
 ```
 
-3. Create the conda environment (name `sptpdata`, defined in `environment.yaml`):
+3. Create the conda environment (name `sptpdata`, defined in `environment.yml`):
 
 ```bash
-conda env create -f environment.yaml
+conda env create -f environment.yml
 ```
 
 4. Open the `sptpdata` folder in PyCharm (File > Open).
