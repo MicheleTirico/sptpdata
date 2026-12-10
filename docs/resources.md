@@ -28,7 +28,7 @@
 - area boundaries in shapefile :
     * Exemple input file : Urban attraction areas 2020 (AAV) :  <https://www.insee.fr/fr/information/4803954>
     * Example config: `study_area_column=aav2020`, `study_area_id=014` (metropolitan urban area of Grenoble).
-    * Example config: `study_area_column=NB_COM`, `study_area_id=1926` (city of Paris).
+    * Example config: `study_area_column=CODGEO`, `study_area_id=02015` (city of Paris).
 
 ## INSEE census, IRIS base (`population`, `couples`, `activite`, `logement`)
 
