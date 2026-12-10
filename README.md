@@ -11,7 +11,7 @@ land-cover (OCS) and income data, and normalises it.
 ```bash
 git clone https://github.com/MicheleTirico/sptpdata.git
 cd sptpdata
-```
+``` 
 
 3. Create the conda environment (name `sptpdata`, defined in `environment.yml`):
 
