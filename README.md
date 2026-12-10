@@ -3,9 +3,9 @@
 Python library that builds a spatio-temporal dataset of IRIS indicators (one row per IRIS and year) from INSEE, BDTOPO,
 land-cover (OCS) and income data, and normalises it.
 
-## Install (conda + PyCharm)
+## Install 
 
-1. Install [Miniconda](https://docs.conda.io/en/latest/miniconda.html) or Anaconda, and PyCharm.
+1. Install [Miniconda](https://docs.conda.io/en/latest/miniconda.html) or Anaconda, and Python IDLE.
 2. Get the code:
 
 ```bash
