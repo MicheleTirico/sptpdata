@@ -1,0 +1,24 @@
+name: sptpdata
+channels:
+  - conda-forge
+channel_priority: strict
+dependencies:
+  - python=3.12
+  - pip
+  # data
+  - pandas
+  - numpy
+  - pyarrow          # parquet files
+  - openpyxl         # .xlsx
+  - xlrd             # .xls
+  - python-calamine  # fast Excel reader (optional, used first)
+  - py7zr            # .7z archives
+  # spatial
+  - geopandas
+  - shapely
+  - scipy            # street network (accessibility)
+  - libpysal         # spatial weights (analysis)
+  - esda             # Moran, LISA (analysis)
+  # plots
+  - matplotlib
+  - seaborn
