@@ -1,0 +1,78 @@
+project_name=sptp_iris
+
+# ---- FOLDERS -------------------------------------------------------------
+# inputs : <resources_root>/<input_folder>/<kind>/<year>/<any file>
+# outputs: <output_root>/<output_folder>/{intermediate,final,figures,logs}
+resources_root=../resources
+input_folder=grenoble/v01
+output_root=../output
+output_folder=grenoble_v01_run01
+crs=EPSG:2154
+
+# ---- STEPS run by `python run/run_pipeline.py` (fixed order) --------------------
+list_steps=check area compute indicators normalize
+
+# ---- YEARS OF THE FINAL DATASET (handling years) -------------------------
+# Source files are NOT searched with these years: every year folder found in resources is computed.
+# Each of these years takes, for every group of indicators, the closest computed year
+# (columns year_computed_<group> and year_gap_<group> in the final dataset).
+years=2007 2012 2017 2022
+
+# ---- INDICATORS: only these are computed, none else -----------------------
+# Add a name here and run again: ONLY the new indicator is computed (new file in intermediate/),
+# then all the intermediate files are merged into the final dataset.
+# insee  : pop density_pop age_less_19 age_20_64 age_more_65 foreigner retired household household_with_children
+#          household_home_owner household_size car_parking car_no car_at_least_one car_one car_at_least_two
+#          employed employed_act employed_moto employed_car employed_pt
+# bdtopo : buildings_ratio organic_ratio acc_15min_points
+# ocs    : res_cover_ratio land_use_mix
+# revenus: med
+list_indicators=retired;age_20_64;density_pop;pop;age_less_19;foreigner;age_more_65;med;household;household_with_children;car_at_least_two;car_at_least_one;car_one;household_home_owner;household_size;car_parking;car_no;employed_moto;employed_pt;acc_15min_points;employed_act;employed;employed_car;organic_ratio;res_cover_ratio;land_use_mix;buildings_ratio
+
+# true = delete the intermediate indicator files of the groups in the list and recompute them
+overwrite_intermediate=false
+
+# also write final/iris_indicators_<year>
+panel_per_year=true
+
+# ---- study area (mandatory) ----------------------------------------------
+# study_area/ may hold a polygon file (column study_area_column == study_area_id)
+# OR a commune table such as the INSEE AAV xlsx (communes of the area -> IRIS selected by commune).
+# Several ids are allowed and merged into ONE study area: study_area_id=014 012 015
+study_area_column=aav2020
+study_area_id=014
+# study_area_commune_column=CODGEO     # only if auto-detection fails (table case)
+iris_code_column=CODE_IRIS
+# iris_commune_column=INSEE_COM        # commune column of the IRIS contours (table case)
+iris_overlap_threshold=0.9             # polygon case only
+
+# ---- optional: choose a file when a folder holds several data files ------
+# (not for revenus, which holds an IRIS file and a commune file)
+# file_streets=TRONCON_DE_ROUTE
+# file_buildings=BATIMENT
+# file_adresses=ADRESSE_BAN
+
+# ---- REVENUS: revenus/<year>/ holds TWO files (names are free, meta* files are ignored) -------
+revenus_iris_pattern=IRI         # file name containing this text = IRIS file (several: A|B)
+revenus_com_pattern=COM          # file name containing this text = commune file (used when the IRIS value is empty)
+
+# ---- OCS ------------------------------------------------------------------
+ocs_class_column=code_us         # classes are grouped on the first characters of this column
+ocs_group_length=3               # US1 ... US6
+ocs_residential_group=US5        # group used by res_cover_ratio
+
+# ---- accessibility 15 min (acc_15min_points) -------------------------------
+acc_cutoff_m=1000                # network distance in metres
+acc_points_usage=Commercial et services   # BDTOPO buildings (USAGE1) whose centroids are the targets; several: A|B
+
+# ---- NORMALISATION (step normalize) -----------------------------------------
+# One key per method = the map_norm dictionary.
+#   none        value unchanged
+#   val_<X>     value / indicator X (same IRIS, same year, raw values); X must be in list_indicators
+#   minmax      (x - min) / (max - min)
+list_norm_none=year organic_ratio land_use_mix buildings_ratio acc_logsum_points green_cover_ratio household_size ri_1_9 acc_15min_points res_cover_ratio
+list_norm_val_employed=employed_walk employed_bike employed_moto employed_car employed_pt employed_act
+list_norm_val_household=car_at_least_one car_one car_at_least_two car_no car_parking household_no_children household_with_children household_home_owner
+list_norm_val_pop=age_less_19 age_20_64 age_more_65 unemployed_15_64 employed_15_64 employed_15 retired foreigner employed
+list_norm_minmax=household pop density_pop med
+norm_minmax_scope=global         # global = min/max over all years ; year = per year

@@ -1,0 +1,13 @@
+pandas
+numpy
+geopandas
+shapely
+scipy
+pyarrow
+openpyxl
+xlrd
+python-calamine
+py7zr
+matplotlib
+libpysal
+esda
