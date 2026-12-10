@@ -10,7 +10,7 @@ Non-numeric values and missing columns give NaN, never 0.
 
 | Indicator | Definition | INSEE columns |
 |---|---|---|
-| `pop` | Inhabitants | `P_POP` (else `P_PMEN`) |
+| `pop` | Inhabitants | `P_POP` |
 | `density_pop` | Inhabitants per hectare: `pop / (area_km2 * 100)` | `P_POP`, IRIS area |
 | `age_less_19` | Inhabitants aged under 20 | `P_POP0019` |
 | `age_20_64` | Inhabitants aged 20-64 | `P_POP2064` |

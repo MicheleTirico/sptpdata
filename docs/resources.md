@@ -67,7 +67,7 @@ Each year folder holds two files (names free): an IRIS file (name contains `IRI`
 - Filosofi series: <https://www.insee.fr/fr/metadonnees/source/serie/s1172>
 - IRIS 2021 (declared incomes): <https://www.insee.fr/fr/statistiques/8229323>
 - Download the "declared incomes" IRIS base and the commune base of the same year.
-- Files used in this project:
+- Files used for French census data :
 
 | Year | IRIS file | Commune file |
 |---|---|---|
