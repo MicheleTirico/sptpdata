@@ -1,8 +1,9 @@
 # Input resources: where to download them
 
-Input files go in `resources/<input_folder>/<kind>/<year>/` (`<input_folder>` is set in `run/config.txt`).
-`resources/` is not versioned. File names are free; files whose name contains `meta` are ignored.
-Check the result with `python run/run_checks.py`.
+- Input files go in `resources/<input_folder>/<kind>/<year>/` (`<input_folder>` is set in `run/config.txt`).
+- `resources/` is not versioned. File names are free; files whose name contains `meta` are ignored.
+- Check the result with `python run/run_checks.py`.
+- follow the informative structure in resource ([resources/empty_structure](resources/empty_structure):) for managing files  
 
 | Kind (folder) | Year folders | Content |
 |---|---|---|
@@ -21,11 +22,13 @@ Check the result with `python run/run_checks.py`.
 - Put the shapefile or GeoPackage in `resources/<input_folder>/iris/`. The code column is `CODE_IRIS` (`iris_code_column`).
 
 ## Study area (`study_area`)
-
-- Urban attraction areas 2020 (AAV): <https://www.insee.fr/fr/information/4803954>
-  (communal composition in xlsx, area boundaries in shapefile).
-- Example config: `study_area_column=aav2020`, `study_area_id=014`.
-- Any polygon file with an area id column also works.
+- Defined by area boundaries in shapefile :
+    * Geographical area, any polygon file with an area id column also works.
+    * table of French id areas  
+- area boundaries in shapefile :
+    * Exemple input file : Urban attraction areas 2020 (AAV) :  <https://www.insee.fr/fr/information/4803954>
+    * Example config: `study_area_column=aav2020`, `study_area_id=014` (metropolitan urban area of Grenoble).
+    * Example config: `study_area_column=NB_COM`, `study_area_id=1926` (city of Paris).
 
 ## INSEE census, IRIS base (`population`, `couples`, `activite`, `logement`)
 
