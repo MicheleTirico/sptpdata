@@ -22,8 +22,8 @@ project_name=sptpdata_project            # name of the run; also names the log f
 resources_root=../resources
 input_folder=census_2007-2012-2017-2022/v01     # one sub-folder per study / data vaersion
 output_root=../output
-output_folder=output_v01          # change it to keep several outputs side by side
-crs=EPSG:2154                     # projected CRS in metres (Lambert-93): areas and distances are computed in it
+output_folder=output_Clermont-Ferrand_aav_v03   # change it to keep several outputs side by side
+crs=EPSG:2154                                   # projected CRS in metres (Lambert-93): areas and distances are computed in it
 
 # =============================================================================
 # 2. STEPS
@@ -46,7 +46,7 @@ list_steps=check area compute indicators normalize
 # (earlier first). Which year was used is saved in the final dataset:
 #   year_computed_<group>   year actually used
 #   year_gap_<group>        year handled minus year used
-years=2007 2012 2017 2022
+years= 2007 2012 2017 2022 2025
 
 # =============================================================================
 # 4. INDICATORS
@@ -64,7 +64,7 @@ years=2007 2012 2017 2022
 #   ocs     : res_cover_ratio land_use_mix
 #   revenus : med
 # The order of this list is the order of the columns in the final dataset.
-list_indicators=retired;age_20_64;density_pop;pop;age_less_19;foreigner;age_more_65;med;household;household_with_children;car_at_least_two;car_at_least_one;car_one;household_home_owner;household_size;car_parking;car_no;employed_moto;employed_pt;acc_15min_points;employed_act;employed;employed_car;organic_ratio;res_cover_ratio;land_use_mix;buildings_ratio
+list_indicators=acc_bpe_var_1_distance;acc_bpe_var_2_distance;acc_bpe_var_3_distance,acc_bpe_var_1_count;acc_bpe_var_2_count;acc_bpe_var_3_count #; retired;age_20_64;density_pop;pop;age_less_19;foreigner;age_more_65;med;household;household_with_children;car_at_least_two;car_at_least_one;car_one;household_home_owner;household_size;car_parking;car_no;employed_moto;employed_pt;acc_15min_points;employed_act;employed;employed_car;organic_ratio;res_cover_ratio;land_use_mix;buildings_ratio
 
 # true  = delete the intermediate indicator files of the groups in the list and
 #         recompute them (use it after changing a method or an input file)
@@ -83,7 +83,7 @@ panel_per_year=true
 # Several ids are allowed and merged into ONE study area:
 #   study_area_id=014 012 015
 study_area_column=aav2020          # column holding the area id
-study_area_id=014                  # id of the area (014 = Grenoble in the AAV 2020)
+study_area_id=022                  # id of the area (014 = Grenoble in the AAV 2020)
 # study_area_commune_column=CODGEO # commune table case: set it only if auto-detection fails
 iris_code_column=CODE_IRIS         # IRIS code column in the IRIS contours
 # iris_commune_column=INSEE_COM    # commune table case: commune column of the IRIS contours
@@ -142,7 +142,73 @@ list_norm_val_household=car_at_least_one car_one car_at_least_two car_no car_par
 # divided by pop (share of the population)
 list_norm_val_pop=age_less_19 age_20_64 age_more_65 unemployed_15_64 employed_15_64 employed_15 retired foreigner employed
 # scaled between 0 and 1
-list_norm_minmax=household pop density_pop med
+list_norm_minmax=household pop density_pop med acc_bpe_var_1_count acc_bpe_var_2_count acc_bpe_var_3_count acc_bpe_var_3_distance acc_bpe_var_1_distance acc_bpe_var_2_distance
 # global = min and max over all IRIS and all years (years stay comparable)
 # year   = min and max computed separately for each year
 norm_minmax_scope=global
+
+# =============================================================================
+# MAPS (analysis: SpatialAnalysis.maps)
+# =============================================================================
+# One map per indicator and year, raw and normalised, in
+#   <output>/figures/maps/<year>/raw/<indicator>.png
+#   <output>/figures/maps/<year>/norm/<indicator>.png
+# Colours are DISCRETE: the values are cut into map_n_classes classes, one colour per class.
+map_n_classes=5                   # number of classes = number of colours
+# One colour per class, lowest -> highest class. The count MUST equal map_n_classes.
+# Hex codes WITHOUT '#' (a '#' starts a comment in this file) or a matplotlib name (lightgrey).
+list_map_colors=ffffb2 fecc5c fd8d3c f03b20 bd0026
+# map_cmap=YlOrRd                 # used when list_map_colors is absent (n colours sampled from it)
+map_classification=quantiles      # quantiles | equal_interval | natural_breaks (needs: pip install mapclassify)
+map_breaks_scope=global           # global = same class limits for all years (comparable) | year
+# list_map_years=2012 2022        # default: years of this file
+# list_map_indicators=pop med     # default: all indicators
+# Per-indicator override (the number of colours then gives the number of classes):
+# list_map_colors_med=eff3ff bdd7e7 6baed6 3182bd 08519c
+# map_classification_density_pop=equal_interval
+map_missing_color=lightgrey
+map_edge_color=white
+map_edge_width=0.2
+map_dpi=200
+map_figsize=8
+
+# =============================================================================
+# BPE ACCESSIBILITY (one indicator per list_COD_MOD_<name> key)
+# =============================================================================
+# Input: resources/<project>/<version>/bpe/<year>/ = the BPE facilities file (any name, it must have a TYPEQU column)
+#        and, optionally, the dictionary file (ignored).
+# Each key  list_COD_MOD_<name>  creates the indicator <name>: codes of the BPE (TYPEQU = COD_MOD), 'D2*' = all codes
+# starting with D2. Add <name> to list_indicators to compute it.
+
+
+# distance method
+list_COD_MOD_acc_bpe_var_1_distance=D307 D265 # pharmacie, medicin generaliste
+list_COD_MOD_acc_bpe_var_2_distance=B104 B105 B201 B202 B204 B205 B206 B207 B208 B209 B210 # commerces alimentaires
+list_COD_MOD_acc_bpe_var_3_distance=F101 F102 F103 F106 F107 F108 F109 F110 F111 F113 F114 F116 F119 F120 F121 F127 F129 F130 F303 F305 F307 # leisure
+bpe_label_acc_bpe_var_1_distance=Accessibility to doctors and pharmacies (mean distance)  #     name in the metadata and on the maps
+bpe_label_acc_bpe_var_2_distance=Accessibility to groceries (mean distance)               #     name in the metadata and on the maps
+bpe_label_acc_bpe_var_3_distance=Accessibility to leisures (mean distance)                #     name in the metadata and on the maps
+
+
+# count method
+list_COD_MOD_acc_bpe_var_1_count=D307 D265 # pharmacie, medicin generaliste
+list_COD_MOD_acc_bpe_var_2_count=B104 B105 B201 B202 B204 B205 B206 B207 B208 B209 B210 # commerces alimentaires
+list_COD_MOD_acc_bpe_var_3_count=F101 F102 F103 F106 F107 F108 F109 F110 F111 F113 F114 F116 F119 F120 F121 F127 F129 F130 F303 F305 F307 # leisure
+bpe_label_acc_bpe_var_1_count=Accessibility to doctors and pharmacies (mean count)  #     name in the metadata and on the maps
+bpe_label_acc_bpe_var_2_count=Accessibility to groceries (mean count)               #     name in the metadata and on the maps
+bpe_label_acc_bpe_var_3_count=Accessibility to leisures (mean count)                #     name in the metadata and on the maps
+bpe_metric_acc_bpe_var_1_count=count
+bpe_metric_acc_bpe_var_2_count=count
+bpe_metric_acc_bpe_var_3_count=count
+bpe_cutoff_m_acc_bpe_var_1=1000
+bpe_cutoff_m_acc_bpe_var_2=1000
+bpe_cutoff_m_acc_bpe_var_3=1000
+
+                    # distance (default) = mean network distance (m) to the NEAREST facility
+                    # count = mean number of facilities reachable within the cutoff
+
+                    # metric=count only, default acc_cutoff_m
+# Global:
+# bpe_snap_max_m=300              a facility farther than this from a street is ignored
+# bd_buffer_m=5000                streets are read in the study area + this margin: it limits the distance measured
+# and in list_indicators:  list_indicators=pop med acc_bpe_var_1 acc_bpe_var_2 acc_bpe_var_3

@@ -1,5 +1,7 @@
 from __future__ import annotations
+import datetime
 import re
+import sys
 from pathlib import Path
 from src.tools.logger import Logger
 
@@ -19,6 +21,8 @@ class Config:
     `list_indicators` = the ONLY indicators computed. Add a name: only this new indicator is computed.
     `list_norm_<m>`   = indicators normalised with method <m>  ->  self.map_norm = {m: [indicators]}
     `study_area_id`   = one or several ids (014 012 015).
+    `log_per_run`     = true (default): one log file per run, logs/<project>_<script>_<YYYYmmdd_HHMMSS>.log
+                        false: one file logs/<project>.log, overwritten at each run.
     Source files are NOT searched with `years`: they are discovered from the year folders.
     """
 
@@ -44,7 +48,21 @@ class Config:
         self.log_dir = self.output_dir / "logs"
         for d in (self.input_dir, self.intermediate_dir, self.final_dir, self.figure_dir, self.log_dir):
             d.mkdir(parents=True, exist_ok=True)
-        self.logger = Logger(self.log_dir / f"{self.project_name}.log")
+        self.log_file = self.new_log_file()
+        self.logger = Logger(self.log_file)
+
+    def new_log_file(self):
+        """logs/<project>_<script>_<date>_<time>.log (one per run); logs/<project>.log if log_per_run=false."""
+        if not self.get_bool("log_per_run", True):
+            return self.log_dir / f"{self.project_name}.log"
+        script = re.sub(r"[^A-Za-z0-9_-]", "_", Path(sys.argv[0]).stem or "run")
+        stamp = f"{datetime.datetime.now():%Y%m%d_%H%M%S}"
+        path = self.log_dir / f"{self.project_name}_{script}_{stamp}.log"
+        n = 1
+        while path.exists():                      # two runs in the same second
+            n += 1
+            path = self.log_dir / f"{self.project_name}_{script}_{stamp}_{n}.log"
+        return path
 
     def load_config(self):
         cfg = {}
@@ -76,6 +94,7 @@ class Config:
 
     def summary(self):
         self.logger.log(self, "summary", f"project={self.project_name} crs={self.crs} final years={self.years}")
+        self.logger.log(self, "summary", f"log file={self.log_file}")
         self.logger.log(self, "summary", f"input={self.input_dir}")
         self.logger.log(self, "summary", f"output={self.output_dir}")
         self.logger.log(self, "summary", f"study area {self.study_area_column} = {self.study_area_id}")
