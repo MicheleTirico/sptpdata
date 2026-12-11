@@ -8,7 +8,13 @@ import geopandas as gpd
 DATA_EXT = (".gpkg", ".shp", ".parquet", ".geojson", ".csv", ".xlsx", ".xls")   # priority order
 YEAR_RE = re.compile(r"^(19|20)\d{2}$")
 IRIS_KEYS = ("IRIS", "CODE_IRIS", "COM_IRIS")
-MULTI_FILE_KINDS = ("revenus",)      # kinds whose year folder holds several data files (IRIS + commune)
+# kinds whose year folder holds several data files:
+#   revenus                      IRIS file + commune file
+#   streets, buildings, adresses one file (or folder) per department
+MULTI_FILE_KINDS = ("revenus", "streets", "buildings", "adresses")
+NO_FILTER_KINDS = ("revenus",)       # `file_<kind>` is ignored for these kinds
+# department in a path part: D038 / 038 / 38 / dep38 / dept_38 / 2A / 2B / 971 ... (after a separator or at the start)
+DEPT_RE = re.compile(r"(?:^|[^0-9A-Za-z])(?:D|DEP|DEPT|DEPARTEMENT)?[_-]?(0\d{2}|97\d|2[AB]|\d{2})(?=$|[^0-9A-Za-z])", re.IGNORECASE)
 
 
 def nearest_year(target, available):
@@ -18,10 +24,26 @@ def nearest_year(target, available):
     return sorted(available, key=lambda y: (y > target, abs(y - target)))[0]
 
 
+def normalize_dept(code):
+    """'038' -> '38', '2a' -> '2A', '971' -> '971'."""
+    code = str(code).strip().upper()
+    if len(code) == 3 and code.startswith("0"):
+        code = code[1:]
+    return code
+
+
+def dept_of_iris(iris_code):
+    """Department of an IRIS / commune code: 38185xxxx -> 38, 2A004xxxx -> 2A, 97105xxxx -> 971."""
+    c = str(iris_code).strip().upper()
+    return c[:3] if c.startswith("97") else c[:2]
+
+
 class FileManager:
     """Find (by folder, not by file name), read and write files.
 
     Input layout:  <input_dir>/<kind>/<year>/<any file>   (or <input_dir>/<kind>/<any file> if no year folders)
+    streets / buildings / adresses: <input_dir>/<kind>/<year>/<department>/<any file> (department folder 38 or D038),
+    or all files side by side in <year>/ with the department in the file name (..._D038.gpkg).
     Years are DISCOVERED from the folder names. Files whose name contains `meta` are never used.
     """
 
@@ -29,7 +51,6 @@ class FileManager:
         self.config = config
         self.logger = config.logger
 
-    # ---- discovery -----------------------------------------------------
     def kind_dir(self, kind):
         return self.config.input_dir / kind
 
@@ -66,7 +87,7 @@ class FileManager:
 
     def find_all(self, kind, year=None):
         """All data files of a kind (and year folder), best format first. `meta*` files are ignored.
-        Optional config key `file_<kind>` is a substring filter (not used for MULTI_FILE_KINDS)."""
+        Optional config key `file_<kind>` is a substring filter (not used for revenus)."""
         folder = self.kind_dir(kind) / str(year) if year is not None else self.kind_dir(kind)
         if not folder.exists():
             return []
@@ -76,14 +97,41 @@ class FileManager:
         if not files:
             files = self._data_files(self._extract_archives(folder, kind, year))
         files = [p for p in files if not p.name.lower().startswith("meta") and "meta_" not in p.name.lower()]
-        flt = self.config.get(f"file_{kind}") if kind not in MULTI_FILE_KINDS else None
+        flt = self.config.get(f"file_{kind}") if kind not in NO_FILTER_KINDS else None
         if flt:
             files = [p for p in files if flt.lower() in p.name.lower()]
         files.sort(key=lambda p: (DATA_EXT.index(p.suffix.lower()), p.name))
         return files
 
+    def dept_of(self, path, kind, year=None):
+        """Department code found in the folders / name of a file below <kind>/<year>, or None."""
+        base = self.kind_dir(kind) / str(year) if year is not None else self.kind_dir(kind)
+        try:
+            parts = list(path.relative_to(base).parts[:-1]) + [path.stem]
+        except ValueError:
+            parts = [path.stem]
+        for part in parts:
+            m = DEPT_RE.search(part)
+            if m:
+                return normalize_dept(m.group(1))
+        return None
+
+    def find_by_dept(self, kind, year=None):
+        """{department or None: [files]} of a multi-file kind. One file per (department, file name): when the same
+        layer exists in several formats, only the best format is kept."""
+        out, seen = {}, set()
+        for p in self.find_all(kind, year):                 # best format first
+            dep = self.dept_of(p, kind, year)
+            key = (dep, p.stem.lower())
+            if key in seen:
+                continue
+            seen.add(key)
+            out.setdefault(dep, []).append(p)
+        return out
+
     def find(self, kind, year=None):
-        """One data file of a kind (and year folder); several files -> the first, with a warning."""
+        """One data file of a kind (and year folder); several files -> the first, with a warning
+        (no warning for the multi-file kinds)."""
         files = self.find_all(kind, year)
         if not files:
             return None
