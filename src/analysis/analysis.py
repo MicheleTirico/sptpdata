@@ -2,6 +2,7 @@ from __future__ import annotations
 from src.tools.files import FileManager
 
 
+
 class Analysis:
     """Base class: loads final/iris_indicators (or the normalised one with norm=True) and the metadata."""
 

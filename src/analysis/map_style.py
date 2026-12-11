@@ -15,6 +15,7 @@ class MapStyle:
     """Discrete-colour choropleth: settings read from config.txt, class limits and drawing.
     Used by SpatialAnalysis.map / SpatialAnalysis.maps.
 
+
     config.txt keys (all optional, see docs/maps.md):
         map_n_classes=5                       number of classes = number of colours
         list_map_colors=ffffb2 fecc5c ...     one colour per class, light -> dark (hex WITHOUT '#', or a matplotlib name)

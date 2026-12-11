@@ -2,6 +2,7 @@ from __future__ import annotations
 from src.analysis.analysis import Analysis
 
 
+
 class TemporalAnalysis(Analysis):
     def change(self, var, y0, y1, relative=False):
         a = self.year(y0).set_index("ID")[var]

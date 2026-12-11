@@ -9,6 +9,7 @@ from src.analysis.analysis import Analysis
 from src.analysis.map_style import MapStyle
 
 
+
 class SpatialAnalysis(Analysis):
     """Global/local Moran per year (needs libpysal + esda) and choropleth maps with discrete colours.
 

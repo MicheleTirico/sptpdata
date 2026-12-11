@@ -2,6 +2,7 @@ from __future__ import annotations
 from src.analysis.analysis import Analysis
 
 
+
 class UnivariateSummaries(Analysis):
     def by_year(self, cols=None):
         cols = cols or self.variables()
