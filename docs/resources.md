@@ -56,7 +56,7 @@
 
 - Source: IGN, OCS GE (large-scale land cover).
 - IGN page: <https://geoservices.ign.fr/ocsge>
-- Download page: <https://www.ign.fr/institut/occupation-du-sol-francais>
+- Download page: <https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_OCS-GE>
 - The class column is set with `ocs_class_column` (default `code_us`).
 
 ## Income (`revenus`)
