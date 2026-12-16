@@ -1,8 +1,10 @@
 from __future__ import annotations
 import numpy as np
 import pandas as pd
+from src.tools.data_checks import fix_negatives, report_negatives, write_report
 
 KEEP = ("ID", "year", "geometry")
+SHARED_TOL = 1e-6
 
 
 class Normalizer:
@@ -16,9 +18,17 @@ class Normalizer:
         minmax    : (x - min) / (max - min). `norm_minmax_scope` = global (all years, default) | year.
     Column names never change. Denominators are always the RAW (not normalised) values.
 
+    Before the normalisation, the negative raw values are set to 0 and listed in
+    reports/negative_values_before_normalization.csv (`list_negative_exclude` = indicators not checked).
+
+    Shared values (config keys `list_shared_<name>`): the indicators of a list are the parts of a same whole. After
+    the normalisation of each of them, they are divided by their sum, so that for each IRIS and year the sum is 1
+    (IRIS with a missing value or a sum of 0 are left unchanged). Report: reports/normalization_shared_values.csv.
+    A list may be used with none or val_<X> methods (not minmax); an indicator belongs to one list only.
+
     Outputs (final/):
         iris_indicators_norm, iris_indicators_norm_<year>   same columns as iris_indicators
-        indicator_metadata_norm                              metadata + NORMALIZATION, DENOMINATOR, SCOPE, FORMULA
+        indicator_metadata_norm                              metadata + NORMALIZATION, DENOMINATOR, SCOPE, FORMULA, SHARED
         normalization_parameters                             min / max / denominator actually used
     """
 
@@ -44,6 +54,54 @@ class Normalizer:
                 out[c] = method
         return out
 
+    def shared_groups(self, names, mm):
+        """{group: [indicators]} from list_shared_<name>, checked."""
+        groups = dict(getattr(self.config, "shared_groups", None) or {})
+        seen = {}
+        for g, members in groups.items():
+            if len(members) < 2:
+                self.logger.error(self, "shared_groups", f"list_shared_{g}: at least 2 indicators are needed", ValueError)
+            absent = [m for m in members if m not in names]
+            if absent:
+                self.logger.error(self, "shared_groups", f"list_shared_{g}: {absent} are not in list_indicators / the panel", KeyError)
+            for m in members:
+                if m in seen:
+                    self.logger.error(self, "shared_groups", f"'{m}' is in two shared lists: {seen[m]} and {g}", ValueError)
+                seen[m] = g
+            methods = {mm.get(m, "unmapped") for m in members}
+            if "minmax" in methods:
+                self.logger.error(self, "shared_groups", f"list_shared_{g}: minmax values are not shares, use none or val_<X>", ValueError)
+            if len(methods) > 1:
+                self.logger.warning(self, "shared_groups", f"list_shared_{g}: members have different methods {sorted(methods)}")
+        return groups
+
+    def apply_shared(self, out, groups):
+        """Divide the members of each list by their sum (in place). Returns the report DataFrame."""
+        rows = []
+        for g, members in groups.items():
+            x = out[members].apply(pd.to_numeric, errors="coerce")
+            s = x.sum(axis=1, skipna=False)
+            new = x.div(s.where(s > 0), axis=0)
+            out[members] = new.where(s.gt(0), x)
+            after = out[members].apply(pd.to_numeric, errors="coerce").sum(axis=1, skipna=False)
+            for y, idx in out.groupby("year").groups.items():
+                sy, sa = s.loc[idx], after.loc[idx]
+                dev = (sy - 1).abs()
+                rows.append(dict(shared_list=g, year=y, indicators=" ".join(members), n_iris=len(idx),
+                                 n_incomplete=int(sy.isna().sum()), n_sum_zero=int((sy == 0).sum()),
+                                 n_adjusted=int((dev > SHARED_TOL).sum()), max_abs_dev_before=dev.max(),
+                                 min_sum_before=sy.min(), max_sum_before=sy.max(),
+                                 max_abs_dev_after=(sa[sy > 0] - 1).abs().max()))
+        rep = pd.DataFrame(rows)
+        if len(rep):
+            path = write_report(self.config, "normalization_shared_values", rep)
+            for r in rep.itertuples():
+                self.logger.log(self, "apply_shared", f"{r.shared_list}/{r.year}: {r.n_adjusted}/{r.n_iris} IRIS rescaled "
+                                f"(sum before {r.min_sum_before:.3f}..{r.max_sum_before:.3f}), {r.n_incomplete} incomplete, "
+                                f"{r.n_sum_zero} with sum 0")
+            self.logger.log(self, "apply_shared", f"shared values report: {path}")
+        return rep
+
     @staticmethod
     def _num(s):
         return pd.to_numeric(s, errors="coerce").replace([np.inf, -np.inf], np.nan)
@@ -53,6 +111,8 @@ class Normalizer:
         meta = self.files.read_stage("indicator_metadata", "final")
         names = [c for c in meta["COD_VAR"] if c in panel.columns]
         mm = self.method_map()
+        shared = self.shared_groups(names, mm)
+        shared_of = {m: g for g, ms in shared.items() for m in ms}
 
         unmapped = [n for n in names if n not in mm]
         if unmapped:
@@ -64,7 +124,11 @@ class Normalizer:
             self.logger.error(self, "run", f"denominators {missing} are not in iris_indicators: "
                               f"add them to list_indicators and run compute/indicators first", KeyError)
 
-        raw = pd.DataFrame(panel).copy()
+        # check before normalising: negative raw values -> 0 (iris_indicators itself is not modified)
+        exclude = set(self.config.get("list_negative_exclude", []) or [])
+        raw, neg = fix_negatives(pd.DataFrame(panel), [n for n in names if n not in exclude], ["ID", "year"])
+        report_negatives(self.config, self, neg, "negative_values_before_normalization", "Indicators before normalisation")
+
         out = panel.copy()
         scope = str(self.config.get("norm_minmax_scope", "global")).lower()
         if scope not in ("global", "year"):
@@ -99,8 +163,14 @@ class Normalizer:
                 formula = f"x / {den}"
                 params.append(dict(indicator=n, method=m, denominator=den, scope="", year="all", min=np.nan, max=np.nan))
             out[n] = res.replace([np.inf, -np.inf], np.nan).values
+            if n in shared_of:
+                formula += f" ; then / sum({shared_of[n]})"
             rows.append(dict(COD_VAR=n, NORMALIZATION=m, DENOMINATOR=den, NORM_SCOPE=sc, NORM_FORMULA=formula,
+                             NORM_SHARED=shared_of.get(n, ""),
                              NORM_RANGE={"none": "raw", "unmapped": "raw", "minmax": "[0, 1]"}.get(m, f"share of {den}")))
+
+        if shared:
+            self.apply_shared(out, shared)
 
         self.logger.log(self, "run", f"{len(names)} indicators normalised")
         meta_norm = meta.merge(pd.DataFrame(rows), on="COD_VAR", how="left")

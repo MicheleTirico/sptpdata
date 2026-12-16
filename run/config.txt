@@ -22,7 +22,7 @@ project_name=sptpdata_project            # name of the run; also names the log f
 resources_root=../resources
 input_folder=census_2007-2012-2017-2022/v01     # one sub-folder per study / data vaersion
 output_root=../output
-output_folder=output_Clermont-Ferrand_aav_2025_v01   # change it to keep several outputs side by side
+output_folder=output_grenoble_ville_v09         # change it to keep several outputs side by side
 crs=EPSG:2154                                   # projected CRS in metres (Lambert-93): areas and distances are computed in it
 
 # =============================================================================
@@ -46,7 +46,7 @@ list_steps=check area compute indicators normalize
 # (earlier first). Which year was used is saved in the final dataset:
 #   year_computed_<group>   year actually used
 #   year_gap_<group>        year handled minus year used
-years=  2025 # 2007 2012 2017 2022
+years =   2007 2012 2017 2022
 
 # =============================================================================
 # 4. INDICATORS
@@ -64,7 +64,7 @@ years=  2025 # 2007 2012 2017 2022
 #   ocs     : res_cover_ratio land_use_mix
 #   revenus : med
 # The order of this list is the order of the columns in the final dataset.
-list_indicators = acc_bpe_var_1_distance;acc_bpe_var_2_distance;acc_bpe_var_3_distance,acc_bpe_var_1_count;acc_bpe_var_2_count;acc_bpe_var_3_count ; retired;age_20_64;density_pop;pop;age_less_19;foreigner;age_more_65;med;household;household_with_children;car_at_least_two;car_at_least_one;car_one;household_home_owner;household_size;car_parking;car_no;employed_moto;employed_pt;employed_act;employed;employed_car;organic_ratio;res_cover_ratio;land_use_mix;buildings_ratio # acc_15min_points
+list_indicators = med ; retired;age_20_64;density_pop;pop;age_less_19;foreigner;age_more_65;med;household;household_with_children;car_at_least_two;car_at_least_one;car_one;household_home_owner;household_size;car_parking;car_no;employed_moto;employed_pt;employed_act;employed;employed_car;organic_ratio;res_cover_ratio;land_use_mix;buildings_ratio ;  acc_15min_points #  acc_bpe_var_1_distance;acc_bpe_var_2_distance;acc_bpe_var_3_distance,acc_bpe_var_1_count;acc_bpe_var_2_count;acc_bpe_var_3_count
 
 # true  = delete the intermediate indicator files of the groups in the list and
 #         recompute them (use it after changing a method or an input file)
@@ -82,8 +82,8 @@ panel_per_year=true
 #   - a commune table (e.g. the INSEE AAV xlsx): the IRIS of the listed communes are kept.
 # Several ids are allowed and merged into ONE study area:
 #   study_area_id=014 012 015
-study_area_column=aav2020           # column holding the area id. CODGEO or aav2020
-study_area_id=022                # id of the area (014 = Grenoble, 022 = Clermont-Ferrand in the AAV 2020)
+study_area_column=CODGEO           # column holding the area id. CODGEO or aav2020
+study_area_id=38185                  # id of the area (014 = Grenoble, 022 = Clermont-Ferrand in the AAV 2020, ville grenoble 38185)
 # study_area_commune_column=CODGEO # commune table case: set it only if auto-detection fails
 iris_code_column=CODE_IRIS         # IRIS code column in the IRIS contours
 # iris_commune_column=INSEE_COM    # commune table case: commune column of the IRIS contours
@@ -142,7 +142,7 @@ list_norm_val_household=car_at_least_one car_one car_at_least_two car_no car_par
 # divided by pop (share of the population)
 list_norm_val_pop=age_less_19 age_20_64 age_more_65 unemployed_15_64 employed_15_64 employed_15 retired foreigner employed
 # scaled between 0 and 1
-list_norm_minmax=household pop density_pop med acc_bpe_var_1_count acc_bpe_var_2_count acc_bpe_var_3_count acc_bpe_var_3_distance acc_bpe_var_1_distance acc_bpe_var_2_distance
+list_norm_minmax=household pop density_pop med # acc_bpe_var_1_count acc_bpe_var_2_count acc_bpe_var_3_count acc_bpe_var_3_distance acc_bpe_var_1_distance acc_bpe_var_2_distance
 # global = min and max over all IRIS and all years (years stay comparable)
 # year   = min and max computed separately for each year
 norm_minmax_scope=global
@@ -209,3 +209,15 @@ bpe_cutoff_m_acc_bpe_var_3=1000
 # bpe_snap_max_m=300              a facility farther than this from a street is ignored
 # bd_buffer_m=5000                streets are read in the study area + this margin: it limits the distance measured
 # and in list_indicators:  list_indicators=pop med acc_bpe_var_1 acc_bpe_var_2 acc_bpe_var_3
+
+# =============================================================================
+# SHARED VALUES
+# =============================================================================
+# Shared values: indicators that are the parts of a same whole. After normalisation (and only there) their values
+# are divided by their sum, so that the sum is 1 for each IRIS and year. Several lists are possible: list_shared_<any name>.
+# They must be in list_indicators, use none or val_<X> (not minmax), and belong to one list only.
+list_shared_cars=car_no car_one car_at_least_two
+list_shared_modes=employed_act employed_moto employed_car employed_pt
+
+# Indicators not checked for negative values before normalisation (optional)
+# list_negative_exclude=

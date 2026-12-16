@@ -1,6 +1,7 @@
 from __future__ import annotations
 import datetime
 import re
+import shutil
 import sys
 from pathlib import Path
 from src.tools.logger import Logger
@@ -20,9 +21,13 @@ class Config:
     `list_steps`      = steps run by default (check area compute indicators normalize).
     `list_indicators` = the ONLY indicators computed. Add a name: only this new indicator is computed.
     `list_norm_<m>`   = indicators normalised with method <m>  ->  self.map_norm = {m: [indicators]}
+    `list_shared_<n>` = indicators that are the parts of a same whole (e.g. car_no car_one car_at_least_two):
+                        their normalised values sum to 1 -> self.shared_groups = {n: [indicators]}. Several lists allowed.
+    `list_negative_exclude` = indicators not checked for negative values before normalisation.
     `study_area_id`   = one or several ids (014 012 015).
     `log_per_run`     = true (default): one log file per run, logs/<project>_<script>_<YYYYmmdd_HHMMSS>.log
                         false: one file logs/<project>.log, overwritten at each run.
+    The config file is copied at each run into <output_dir>/reports/ with its own name.
     Source files are NOT searched with `years`: they are discovered from the year folders.
     """
 
@@ -36,6 +41,7 @@ class Config:
         for k, v in self.config.items():
             setattr(self, k, v)
         self.map_norm = {k[len("list_norm_"):]: v for k, v in self.config.items() if k.startswith("list_norm_")}
+        self.shared_groups = {k[len("list_shared_"):]: v for k, v in self.config.items() if k.startswith("list_shared_")}
         self.validate()
         self.years = sorted(int(y) for y in self.years)
         resources_root = (self.here / self.config.get("resources_root", "../resources")).resolve()
@@ -50,6 +56,16 @@ class Config:
             d.mkdir(parents=True, exist_ok=True)
         self.log_file = self.new_log_file()
         self.logger = Logger(self.log_file)
+        self.copy_to_output()
+
+    def copy_to_output(self, subdir="reports"):
+        """Copy the config file, with its own name, into <output_dir>/<subdir>/ (overwritten at each run)."""
+        dst_dir = self.output_dir / subdir
+        dst_dir.mkdir(parents=True, exist_ok=True)
+        dst = dst_dir / self.config_path.name
+        shutil.copy2(self.config_path, dst)
+        self.logger.log(self, "copy_to_output", f"config copied: {dst}")
+        return dst
 
     def new_log_file(self):
         """logs/<project>_<script>_<date>_<time>.log (one per run); logs/<project>.log if log_per_run=false."""
@@ -99,6 +115,8 @@ class Config:
         self.logger.log(self, "summary", f"output={self.output_dir}")
         self.logger.log(self, "summary", f"study area {self.study_area_column} = {self.study_area_id}")
         self.logger.log(self, "summary", f"indicators ({len(self.list_indicators)}): {self.list_indicators}")
+        for g, members in self.shared_groups.items():
+            self.logger.log(self, "summary", f"shared values {g}: {members} (sum = 1 after normalisation)")
 
     def __getitem__(self, key):
         return getattr(self, key)
